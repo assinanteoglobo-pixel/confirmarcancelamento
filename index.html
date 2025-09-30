@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirmação de Cancelamento</title>
+    <!-- Carregamento do Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Light gray background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            max-width: 90%;
+            width: 550px; /* Levemente mais largo para o formulário */
+        }
+        /* Custom button styling for WhatsApp */
+        .wa-btn {
+            transition: all 0.2s;
+        }
+        .wa-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="card bg-white p-6 md:p-10 rounded-xl space-y-6">
+        
+        <!-- HEADER -->
+        <header class="text-center space-y-2">
+            <!-- Informação específica sobre o cancelamento -->
+            <p class="text-md font-semibold text-red-500 uppercase tracking-wider">
+                CANCELAMENTO DE ASSINATURA ANUAL DE REVISTAS E JORNAIS
+            </p>
+            <h1 id="customerName" class="text-2xl font-bold text-gray-800">Confirmação de Cancelamento</h1>
+            <p class="text-lg text-indigo-600 font-semibold">Preencha e Autorize o Processo</p>
+            <!-- Protocolo será gerado SOMENTE após a confirmação para controle interno -->
+            <p class="text-sm text-gray-500 font-medium">
+                O protocolo de cancelamento será gerado **após** a confirmação.
+            </p>
+        </header>
+
+        <!-- MAIN CONTENT (Cancellation Confirmation Form) -->
+        <div id="mainContent" class="space-y-6">
+            
+            <!-- NOVO: Timer e Desconto -->
+            <div id="timerContainer" class="text-center p-3 bg-red-100 rounded-xl border-2 border-red-400">
+                <p class="text-lg font-bold text-red-700">OFERTA DE DESCONTO VÁLIDA POR:</p>
+                <div id="countdown" class="text-4xl font-extrabold text-red-800 mt-1">57:00</div>
+            </div>
+
+            <div class="bg-red-50 p-4 rounded-lg border-l-4 border-red-500">
+                <p class="text-sm font-medium text-red-700">
+                    O cancelamento da assinatura exige a regularização do débito pendente.
+                </p>
+            </div>
+
+            <!-- Form Section -->
+            <form id="cancellationForm" class="space-y-4">
+                <div>
+                    <label for="clientName" class="block text-sm font-medium text-gray-700 mb-1">Nome Completo</label>
+                    <input type="text" id="clientName" placeholder="Seu nome completo" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="clientCpf" class="block text-sm font-medium text-gray-700 mb-1">CPF (apenas números)</label>
+                    <input type="text" id="clientCpf" placeholder="Ex: 12345678900" maxlength="11" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+
+                <!-- Pending Amount Display -->
+                <div class="text-center p-4 bg-indigo-50 rounded-lg">
+                    <p class="text-md text-indigo-800 font-semibold">Valor Pendente de Pagamento:</p>
+                    <p id="pendingAmount" class="text-3xl font-extrabold text-indigo-600 mt-1">R$ 0,00</p>
+                    <p class="text-sm text-indigo-700 mt-2 font-medium">
+                        O valor será negociado via WhatsApp com opções de pagamento.
+                    </p>
+                    <!-- NOVO: Informação do Desconto -->
+                    <p id="discountOfferText" class="mt-3 text-base font-bold text-green-700 bg-green-200 p-2 rounded">
+                        Desconto Exclusivo Aplicado! Válido somente durante o cronômetro acima.
+                    </p>
+                </div>
+                
+                <!-- Authorization Checkbox -->
+                <div class="flex items-start">
+                    <input id="authorizationCheck" type="checkbox" required class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                    <label for="authorizationCheck" class="ml-2 text-sm font-medium text-gray-700 select-none">
+                        **Autorizo** o cancelamento da minha assinatura e **confirmo** a ciência do débito pendente.
+                    </label>
+                </div>
+
+                <!-- Error Message Box -->
+                <div id="formError" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative text-sm" role="alert">
+                    <span class="block sm:inline" id="errorMessageText"></span>
+                </div>
+
+            </form>
+
+            <!-- Confirmation Button -->
+            <button id="confirmCancellation" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition duration-200">
+                CONFIRMAR E PROSSEGUIR
+            </button>
+
+            <!-- WhatsApp Section (Hidden until confirmed) -->
+            <div id="waSectionInitial" class="pt-4 border-t border-gray-200 space-y-3 hidden">
+                <p class="text-sm font-semibold text-gray-700">Após confirmação, utilize o botão abaixo para negociar o débito e enviar documentos:</p>
+            </div>
+        </div>
+
+        <!-- SUCCESS MESSAGE (Hidden initially) -->
+        <div id="successContent" class="hidden text-center space-y-4">
+            <svg class="w-16 h-16 text-green-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <h2 class="text-xl font-bold text-gray-800">Cancelamento Autorizado!</h2>
+            <p class="text-gray-600">
+                O cancelamento foi registrado. Seu protocolo final é: <strong id="finalProtocol" class="text-indigo-600"></strong>.
+            </p>
+            
+            <p class="text-sm font-bold text-indigo-700 bg-indigo-100 p-2 rounded-lg">
+                O chat de negociação com o FINANCEIRO foi aberto em uma nova aba.
+            </p>
+
+            <p class="text-sm text-gray-500 font-bold">
+                Valor pendente: <strong id="pendingAmountSuccess" class="text-red-600"></strong>.
+            </p>
+
+            <!-- NOVO: Informações detalhadas sobre as opções de pagamento e aviso de débito -->
+            <div class="text-sm text-gray-700 font-bold mt-4 p-3 bg-yellow-50 rounded-lg border border-yellow-300 text-left">
+                <p class="mb-2 text-md font-extrabold text-gray-800">Opções de Pagamento do Débito:</p>
+                <ul class="list-disc list-inside space-y-1 font-normal">
+                    <li>Parcelamento em até **3x sem juros** (Via negociação no WhatsApp).</li>
+                    <li>Pagamento via **Cartão de Crédito** (Link de Pagamento imediato via WhatsApp).</li>
+                </ul>
+                <p class="text-red-700 font-extrabold mt-3">ATENÇÃO:</p>
+                <p class="text-red-700 font-semibold">Caso não haja negociação imediata, o débito será processado via cartão de crédito cadastrado, conforme previsto em contrato.</p>
+            </div>
+
+
+            <p class="text-sm text-gray-500 pt-4">
+                Se o chat do Financeiro não abriu, clique abaixo. Caso precise de orientação jurídica, use o segundo botão:
+            </p>
+            <!-- WhatsApp Links: Botão FINANCEIRO em Índigo (mais destaque) e Botão JURÍDICO em Sky Blue -->
+            <a id="waFinanceiroSuccess" href="#" target="_blank" class="wa-btn mt-4 block bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-lg py-3 rounded-xl shadow-lg">REABRIR CHAT COM O FINANCEIRO (NEGOCIAÇÃO)</a>
+            <a id="waJuridicoSuccess" href="#" target="_blank" class="wa-btn mt-2 block bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 rounded-xl shadow-md">FALAR COM O JURÍDICO (PROTESTE)</a>
+        </div>
+
+        <!-- ERROR MESSAGE (Hidden initially) -->
+        <div id="errorContent" class="hidden text-center space-y-4">
+            <svg class="w-16 h-16 text-yellow-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.503-1.66 1.732-3.098L13.732 4.192c-.77-1.439-2.694-1.439-3.464 0L4.206 17.902C3.435 19.34 4.398 21 5.938 21z"></path></svg>
+            <h2 class="text-xl font-bold text-gray-800">Erro de Protocolo</h2>
+            <p class="text-gray-600">
+                Não foi possível carregar a página de cancelamento. Por favor, tente novamente usando o link exato enviado via SMS.
+            </p>
+        </div>
+
+    </div>
+
+    <script>
+        // Configurações e Números de WhatsApp (usando o formato internacional)
+        const PROTOCOL_PARAM = 'protocol';
+        // (11) 5198-5818 -> Financeiro / Negociações
+        const FINANCEIRO_WA = '551151985818'; 
+        // (11) 5254-0203 -> Jurídico / Proteste
+        const JURIDICO_WA = '551152540203'; 
+
+        // Configurações do Timer de Desconto
+        const DISCOUNT_DURATION_MINUTES = 57;
+        const START_TIME_KEY = 'discountStartTime'; // Chave para localStorage
+
+        /**
+         * Gera um número de protocolo simulado (Ex: 22553589XXXXX).
+         * @returns {string} O novo protocolo gerado.
+         */
+        function generateNewProtocol() {
+            // Base: 22553589 (solicitado pelo cliente)
+            // Suffix: 5 dígitos aleatórios (para simular a sequência interna)
+            const base = '22553589';
+            // Gera um número aleatório entre 10000 e 99999
+            const suffix = Math.floor(10000 + Math.random() * 90000).toString(); 
+            return base + suffix;
+        }
+
+
+        /**
+         * Define o valor fixo do débito pendente.
+         * @returns {Object} Dados com o valor fixo.
+         */
+        function simulateData() {
+            // Valor fixo solicitado: R$ 3838,00
+            const fixedAmount = 3838.00;
+            
+            return {
+                amount: fixedAmount.toFixed(2), // Formato para 2 casas decimais
+            };
+        }
+
+        /**
+         * Gera o link do WhatsApp com mensagem pré-preenchida, incluindo dados do formulário e o novo protocolo.
+         * @param {string} number - Número de telefone no formato internacional.
+         * @param {string} amount - Valor pendente de pagamento (ex: "150.50").
+         * @param {string} protocol - Protocolo recém-gerado.
+         * @param {string} type - 'financeiro' ou 'juridico'.
+         * @param {string} clientName - Nome preenchido pelo cliente.
+         * @param {string} clientCpf - CPF preenchido pelo cliente.
+         * @returns {string} URL completa do WhatsApp.
+         */
+        function generateWhatsappLink(number, amount, protocol, type, clientName, clientCpf) {
+            const amountBr = amount.replace('.', ','); // Formata para o padrão Brasileiro
+            let message = '';
+            
+            const userData = `Nome: ${clientName} | CPF: ${clientCpf} | Protocolo: ${protocol}`;
+
+            if (type === 'financeiro') {
+                // Mensagem atualizada com as opções de pagamento
+                message = `Olá Financeiro, acabei de confirmar meu cancelamento na página de autorização.\n\n[DADOS DO CLIENTE]\n${userData}\n\nGostaria de negociar o débito de R$ ${amountBr}. Por favor, me envie o link para pagamento via cartão de crédito ou as opções de parcelamento em até 3x sem juros.`;
+            } else if (type === 'juridico') {
+                message = `Olá Jurídico, meu protocolo de cancelamento é ${protocol}. Busco orientação sobre o débito de R$ ${amountBr} e questões de protesto.\n\n[DADOS DO CLIENTE]\nNome: ${clientName} | CPF: ${clientCpf}`;
+            }
+            // Retorna a URL do wa.me com a mensagem codificada
+            return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+        }
+        
+        /**
+         * Realiza a validação básica dos campos do formulário.
+         */
+        function validateForm(name, cpf, isAuthorized) {
+            const errorBox = document.getElementById('formError');
+            const errorText = document.getElementById('errorMessageText');
+
+            errorBox.classList.add('hidden');
+            
+            if (!name || name.trim().length < 5) {
+                errorText.textContent = "Por favor, preencha o Nome Completo corretamente.";
+                errorBox.classList.remove('hidden');
+                return false;
+            }
+
+            // Validação simples de CPF (11 dígitos numéricos)
+            if (!cpf || cpf.length !== 11 || isNaN(cpf)) {
+                errorText.textContent = "Por favor, preencha um CPF válido (apenas 11 números).";
+                errorBox.classList.remove('hidden');
+                return false;
+            }
+
+            if (!isAuthorized) {
+                errorText.textContent = "Você deve marcar a caixa de autorização para prosseguir com o cancelamento.";
+                errorBox.classList.remove('hidden');
+                return false;
+            }
+
+            return true;
+        }
+
+        /**
+         * Inicia e atualiza o cronômetro de 57 minutos.
+         */
+        function startTimer() {
+            const timerDisplay = document.getElementById('countdown');
+            const timerContainer = document.getElementById('timerContainer');
+            const discountOfferText = document.getElementById('discountOfferText');
+
+            // 1. Obtém ou define o tempo de início no localStorage
+            let startTime = localStorage.getItem(START_TIME_KEY);
+            if (!startTime) {
+                startTime = Date.now();
+                localStorage.setItem(START_TIME_KEY, startTime);
+            } else {
+                startTime = parseInt(startTime);
+            }
+
+            const endTime = startTime + DISCOUNT_DURATION_MINUTES * 60 * 1000;
+
+            // 2. Função de atualização do cronômetro
+            const updateTimer = () => {
+                const now = Date.now();
+                const remainingTime = endTime - now;
+
+                if (remainingTime <= 0) {
+                    clearInterval(interval);
+                    timerDisplay.textContent = 'EXPIRADO';
+                    timerContainer.classList.remove('bg-red-100', 'border-red-400');
+                    timerContainer.classList.add('bg-gray-200', 'text-gray-500', 'border-gray-400');
+                    discountOfferText.classList.remove('bg-green-200', 'text-green-700');
+                    discountOfferText.classList.add('bg-yellow-200', 'text-yellow-700');
+                    discountOfferText.textContent = 'O tempo para o desconto exclusivo expirou. Prossiga para negociação do valor integral.';
+                    return;
+                }
+
+                const minutes = Math.floor(remainingTime / (60 * 1000));
+                const seconds = Math.floor((remainingTime % (60 * 1000)) / 1000);
+
+                const minutesStr = String(minutes).padStart(2, '0');
+                const secondsStr = String(seconds).padStart(2, '0');
+
+                timerDisplay.textContent = `${minutesStr}:${secondsStr}`;
+            };
+
+            // Executa a atualização imediatamente e define o intervalo
+            updateTimer(); 
+            const interval = setInterval(updateTimer, 1000);
+        }
+
+        /**
+         * Função principal de inicialização da aplicação.
+         */
+        function setupApp() {
+            // 1. Inicia o Cronômetro de Desconto
+            startTimer(); 
+
+            const data = simulateData(); // Simula o valor pendente (agora fixo em 3838.00)
+
+            const pendingAmount = document.getElementById('pendingAmount');
+            const confirmButton = document.getElementById('confirmCancellation');
+
+            const mainContent = document.getElementById('mainContent');
+            const successContent = document.getElementById('successContent');
+            
+            // Campos do Formulário
+            const clientNameInput = document.getElementById('clientName');
+            const clientCpfInput = document.getElementById('clientCpf');
+            const authorizationCheck = document.getElementById('authorizationCheck');
+
+
+            // 2. Configuração de Conteúdo Inicial
+            const amountBr = `R$ ${data.amount.replace('.', ',')}`;
+            pendingAmount.textContent = amountBr;
+            
+            // 3. Configuração do Botão de Confirmação (Handler principal)
+            confirmButton.onclick = () => {
+                const name = clientNameInput.value.trim();
+                const cpf = clientCpfInput.value.trim().replace(/\D/g, ''); // Remove caracteres não numéricos
+                const isAuthorized = authorizationCheck.checked;
+                
+                // Validação do formulário
+                if (!validateForm(name, cpf, isAuthorized)) {
+                    return; 
+                }
+
+                // --- 4. Processamento de Sucesso (Após a validação) ---
+                
+                // GERA O PROTOCOLO DE FORMA INTERNA NESTE MOMENTO
+                const newProtocol = generateNewProtocol();
+                
+                console.log(`[LOG INTERNO] Cancelamento Protocolo ${newProtocol} autorizado pelo cliente ${name} (${cpf}).`);
+
+                // 4.1. Configuração dos Links do WhatsApp com dados do Formulário
+                const financeiroLink = generateWhatsappLink(FINANCEIRO_WA, data.amount, newProtocol, 'financeiro', name, cpf);
+                const juridicoLink = generateWhatsappLink(JURIDICO_WA, data.amount, newProtocol, 'juridico', name, cpf);
+
+                // Abre o WhatsApp do Financeiro imediatamente em uma nova aba
+                window.open(financeiroLink, '_blank');
+
+                // 4.2. Atualiza a tela de sucesso
+                document.getElementById('finalProtocol').textContent = newProtocol;
+                document.getElementById('pendingAmountSuccess').textContent = amountBr;
+                
+                // 4.3. Configura links de sucesso
+                document.getElementById('waFinanceiroSuccess').href = financeiroLink;
+                document.getElementById('waJuridicoSuccess').href = juridicoLink;
+                
+                // 4.4. Transiciona para a tela de sucesso
+                mainContent.classList.add('hidden');
+                successContent.classList.remove('hidden');
+            };
+        }
+
+        // Inicializa a aplicação quando a página estiver totalmente carregada
+        window.onload = setupApp;
+
+    </script>
+</body>
+</html>
